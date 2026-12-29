@@ -63,6 +63,7 @@
 | [`scripts/benchmark_scale.py`](scripts/benchmark_scale.py) | 重复生成合成样本并分配唯一数字 ID，始终在临时目录运行完整流程。可选实验使用 [psutil](https://github.com/giampaolo/psutil) 读取子进程 RSS，依赖另行安装。 |
 | [`scripts/test_scale.py`](scripts/test_scale.py) | 验证原样本字节、扩展数据和指标异常时的处理。 |
 | [`ScaleMetrics.scala`](src/test/scala/tmdb/ScaleMetrics.scala) | 测试目录下的 Spark 监听器，汇总任务和 shuffle 读写量，不输出任务明细。 |
+| [`docs/scale-experiment.md`](docs/scale-experiment.md) | 本机合成输入实验的九次观测、复现步骤和推断范围。 |
 | [`.github/workflows/verify-synthetic.yml`](.github/workflows/verify-synthetic.yml) | 为独立工程新增的合成数据验证流程，只读检出代码，在运行器中生成临时结果。 |
 | [`pom.xml`](pom.xml) | 独立 Scala 和 Spark 构建配置、项目许可声明。 |
 | [`package.json`](package.json) | 本地图表库版本和项目许可声明。private 仅防止向 npm 发布包。 |

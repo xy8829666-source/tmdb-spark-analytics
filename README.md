@@ -6,6 +6,8 @@ A reproducible Scala and Apache Spark project that compares 19 RDD and DataFrame
 
 **112 条合成记录 · 19/19 组对照通过 · 5/5 项 Python 独立检查通过** · [CI 记录](https://github.com/xy8829666-source/tmdb-spark-analytics/actions/workflows/verify-synthetic.yml)
 
+[单机规模实验](docs/scale-experiment.md)将合成输入扩大到 1,120 和 11,200 条。三个规模各运行三轮，全部通过 19 组对照。输入扩大 100 倍时，整条流程的耗时中位数从 14.66 秒变为 18.39 秒，shuffle 写入量约为基准的 34 倍。
+
 | 验证方式 | 合成样例的核对结果 |
 | --- | --- |
 | [逐项比较](src/main/scala/tmdb/app/CompareResults.scala) | 38 份输出组成 19 对，按约定精度比较，差异为 0。 |
@@ -35,13 +37,13 @@ flowchart TD
     C --> P
 ```
 
-[来源登记](PROVENANCE.md) 覆盖全部 44 个 Scala 文件、脚本、样例、资源和许可文件。
+[来源登记](PROVENANCE.md) 覆盖 44 个 Scala 主程序文件、独立的测试监听器、脚本、样例、资源和许可文件。
 
 ## 从 CSV 到看板
 
 1. `src/main/scala/tmdb/common/Core.scala` 定义 20 列输入。RDD 读取整份文件并用 Univocity 解析。DataFrame 使用 Spark CSV 多行读取和 SQL 类型转换。两边分别解析 JSON 数组。
 2. `rdd/` 与 `dataframe/` 各有 19 个任务。两套实现分别使用键值聚合、连接或 Spark SQL 操作，便于发现分母、空数组、重复标签与类型转换造成的差异。
-3. `app/` 有五个入口与工具，覆盖输入审计、全量运行、逐项比较、比较器自测和看板生成。合计 44 份 Scala 源文件，包名统一为 `tmdb`。
+3. `app/` 有五个入口与工具，覆盖输入审计、全量运行、逐项比较、比较器自测和看板生成。主程序合计 44 份 Scala 源文件，包名统一为 `tmdb`。
 4. `output/results/` 下的 `rdd`、`dataframe` 各输出 19 份 JSON。`validation` 保存质量检查、差异明细和汇总。结果包含输入中的标题或 ID，使用自备数据时不要共享生成目录。
 
 ## 自动验证
@@ -49,6 +51,8 @@ flowchart TD
 [查看 GitHub Actions 运行记录](https://github.com/xy8829666-source/tmdb-spark-analytics/actions/workflows/verify-synthetic.yml) · [查看工作流](.github/workflows/verify-synthetic.yml)
 
 推送到 main、向 main 提交拉取请求或手动触发时，GitHub Actions 在 Ubuntu 上用 JDK 8 重建样本并逐字节比对，然后编译 Scala、运行比较器自测、19 组双实现、5 项 Python 核对、差异反例与边界测试。任何一步失败都会使任务失败。该流程只验证合成数据计算，不检查浏览器中的图表渲染。
+
+CI 还会执行[扩展输入与指标测试](scripts/test_scale.py)，在 112 行基准样本上检查 Spark 任务计数和 shuffle 指标。九次计时实验单独在本地执行，CI 不设速度或内存门槛。
 
 ## 环境、运行与测试
 
@@ -150,4 +154,4 @@ A13～A15 的预选集合直接写在对应算子中。A13 包含 Drama、Comedy
 | [A11](src/main/scala/tmdb/rdd/RDD_A11_BudgetVsRevenue.scala) 会排序并 `collect` 明细。DataFrame 的 `rows` 也会收集到驱动端，比较器和看板再读取整份 JSON。 | 将两套明细分区落盘，分别检查重复键，再用业务键全外连接定位缺行和数值差异。驱动端只接收汇总、有限差异样本和看板预览。完整数据仍参与比对。 |
 | 题材展开会增加记录数，后续按键聚合和全局排序可能产生大量 shuffle。 | 先筛选、裁列并在电影内去重。RDD 用 `reduceByKey` 做局部聚合。只对确需排名的结果排序，按 Spark UI 中的分区大小、溢写和任务耗时调整分区数，检查热门题材的数据倾斜。 |
 
-改造后先重跑 19 组对照、独立检查和边界样例，再用不同规模的合成数据记录运行时间、峰值内存与 shuffle 读写量。
+现有[实验记录与复现命令](docs/scale-experiment.md)提供耗时、峰值内存、任务数和 shuffle 读写量的基线。下一步可保持行数不变，单独比较输入分片对并行度的影响，改造前后都要复核同一组输出。
