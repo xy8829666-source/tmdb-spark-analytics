@@ -59,6 +59,7 @@
 | [`scripts/generate_sample.py`](scripts/generate_sample.py) | 合成数据生成器。 |
 | [`scripts/verify_sample.py`](scripts/verify_sample.py) | 独立验证两套输出中的 5 项不变量。 |
 | [`scripts/verify_edges.py`](scripts/verify_edges.py) | 临时夹具及注入差异，测试完成后清理临时结果。 |
+| [`.github/workflows/verify-synthetic.yml`](.github/workflows/verify-synthetic.yml) | 为独立工程新增的合成数据验证流程，只读检出代码，在运行器中生成临时结果。 |
 | [`pom.xml`](pom.xml) | 独立 Scala 和 Spark 构建配置、项目许可声明。 |
 | [`package.json`](package.json) | 本地图表库版本和项目许可声明。private 仅防止向 npm 发布包。 |
 | [`src/main/resources/tmdb-dashboard.html`](src/main/resources/tmdb-dashboard.html) | 本地合成演示看板模板。 |

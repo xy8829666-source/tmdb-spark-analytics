@@ -4,7 +4,7 @@ A reproducible Scala and Apache Spark project that compares 19 RDD and DataFrame
 
 同一份电影数据，换一种 Spark 写法会得到相同的统计结果吗？这里用 Scala 分别实现 RDD 和 DataFrame 两条计算路径，按电影 ID、题材或年份逐项比对，定位去重、过滤和分母选择造成的偏差。
 
-**112 条合成记录 · 19/19 组对照通过 · 5/5 项 Python 独立检查通过**
+**112 条合成记录 · 19/19 组对照通过 · 5/5 项 Python 独立检查通过** · [CI 记录](https://github.com/xy8829666-source/tmdb-spark-analytics/actions/workflows/verify-synthetic.yml)
 
 | 验证方式 | 合成样例的核对结果 |
 | --- | --- |
@@ -44,9 +44,15 @@ flowchart TD
 3. `app/` 有五个入口与工具，覆盖输入审计、全量运行、逐项比较、比较器自测和看板生成。合计 44 份 Scala 源文件，包名统一为 `tmdb`。
 4. `output/results/` 下的 `rdd`、`dataframe` 各输出 19 份 JSON。`validation` 保存质量检查、差异明细和汇总。结果包含输入中的标题或 ID，使用自备数据时不要共享生成目录。
 
+## 自动验证
+
+[查看 GitHub Actions 运行记录](https://github.com/xy8829666-source/tmdb-spark-analytics/actions/workflows/verify-synthetic.yml) · [查看工作流](.github/workflows/verify-synthetic.yml)
+
+推送到 main、向 main 提交拉取请求或手动触发时，GitHub Actions 在 Ubuntu 上用 JDK 8 重建样本并逐字节比对，然后编译 Scala、运行比较器自测、19 组双实现、5 项 Python 核对、差异反例与边界测试。任何一步失败都会使任务失败。该流程只验证合成数据计算，不检查浏览器中的图表渲染。
+
 ## 环境、运行与测试
 
-本轮使用 Windows x64、JDK 8、Maven 3.9.9、Scala 2.12.18、Spark 3.5.9，主程序默认为本地两个线程。需要 Maven 和 Java 在 PATH 中，JAVA_HOME 指向 JDK。用 Python 3.9+ 标准库可额外复核样本。第一次解析 Maven 依赖需要可用的依赖源或已具备的缓存。
+本地复测使用 Windows x64、JDK 8、Maven 3.9.9、Scala 2.12.18、Spark 3.5.9，主程序默认为本地两个线程。需要 Maven 和 Java 在 PATH 中，JAVA_HOME 指向 JDK。用 Python 3.9+ 标准库可额外复核样本。第一次解析 Maven 依赖需要可用的依赖源或已具备的缓存。
 
 在项目根目录打开 PowerShell。请用 JDK 8 运行子进程，并将其 java 命令放在 PATH 前端。中文目录下如 Scala 编译器报告输出目录不存在，先统一 Java 启动编码。下面的 JAVA_TOOL_OPTIONS 仅影响本终端及其子进程。若要看图，可先安装 `package.json` 固定的 ECharts 5.6.0。计算和结果比对不依赖 Node.js。
 
@@ -68,7 +74,7 @@ python scripts/verify_edges.py
 
 verify_edges.py 会读取默认结果，在 output 的临时子目录创建合成边界数据与结果副本。请先完成上面的主样本流程。脚本不会修改参考输出。
 
-如需在 macOS 或 Linux 尝试运行，类路径分隔符改成冒号。这两个平台本轮没有验证。可选命令如下。
+如需在 macOS 或 Linux 尝试运行，类路径分隔符改成冒号。本地复测未覆盖这两个平台。可选命令如下。
 
 ```powershell
 # 仅重建合成数据。会覆盖项目内的 sample.csv
@@ -114,15 +120,15 @@ A13～A15 的预选集合直接写在对应算子中。A13 包含 Drama、Comedy
 
 ![合成样例的预算与营收](screenshots/budget-revenue.png)
 
-## 本轮验证、历史和未知项
+## 本地验证、历史和未知项
 
 | 证据 | 可以得出的结论 |
 | --- | --- |
-| 2026-12-29 本轮构建 | 在隔离副本中，将 Maven 本地仓库初始化为空，从只读文件镜像解析本机已有依赖，编译及比较器自测成功。没有验证从公网冷启动下载。Windows 环境报告缺少 winutils，本地任务仍正常完成。图表库使用已有 ECharts 5.6.0，未重新执行 npm 安装。 |
-| 本轮合成样本 | 生成器可按字节重建样例。112 条记录生成 38 份 JSON 结果，全部 19 组对照通过，差异为 0。另用 Python 分别复核两套输出。A01 为 12 种题材，其中 Drama 计 38 次。A04 的 95 分钟计 103 次。A11 有 100 个有效点。A16 占比和约为 1。A19 有 56 年。 |
+| 2026-12-29 本地构建 | 在隔离副本中，将 Maven 本地仓库初始化为空，从只读文件镜像解析本机已有依赖，编译及比较器自测成功。没有验证从公网冷启动下载。Windows 环境报告缺少 winutils，本地任务仍正常完成。图表库使用已有 ECharts 5.6.0，未重新执行 npm 安装。 |
+| 本地合成样本 | 生成器可按字节重建样例。112 条记录生成 38 份 JSON 结果，全部 19 组对照通过，差异为 0。另用 Python 分别复核两套输出。A01 为 12 种题材，其中 Drama 计 38 次。A04 的 95 分钟计 103 次。A11 有 100 个有效点。A16 占比和约为 1。A19 有 56 年。 |
 | 反例和边界 | 在临时输出里将 DataFrame 的 A01 一个计数增加 1，仅 A01 检查失败且进程返回非零。重复数字 ID 被拒绝。空日期、无电影年份、缺失预算或营收、常量相关和仅一个有效年份均有断言。稀疏与单年夹具分别对照 19 组，单年斜率为 null。 |
 | 历史真实数据 | 历史工程的汇总记录显示 19 组通过。未重新计算原 CSV，未附其记录或派生结果。两张图取自上轮合成样例看板，仅作界面参考。 |
-| 本轮未验证 | 真实市场趋势、历史结果能否重现、所有异常值的处理、HDFS、跨平台及集群规模表现均无本轮结论。双实现可能存在共同的统计错误，5 项独立检查不能穷尽全部口径。 |
+| 本地未验证 | 真实市场趋势、历史结果能否重现、所有异常值的处理、HDFS、跨平台及集群规模表现均无本地复测结论。双实现可能存在共同的统计错误，5 项独立检查不能穷尽全部口径。 |
 
 ## 我的贡献与 AI 辅助说明
 
