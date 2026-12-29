@@ -26,6 +26,9 @@ Thumbs.db
 .idea/
 *.iml
 target/
+__pycache__/
+*.pyc
+.venv/
 node_modules/
 output/
 visualization/

@@ -39,15 +39,29 @@ jobs:
           python3 --version
           python3 scripts/generate_sample.py
           git show HEAD:data/sample.csv | cmp - data/sample.csv
+          python3 -B scripts/test_scale.py
 
       - name: Compile Scala and resolve runtime dependencies
-        run: mvn -B -ntp compile dependency:copy-dependencies -DincludeScope=runtime
+        run: mvn -B -ntp test-compile dependency:copy-dependencies -DincludeScope=runtime
 
       - name: Test the result comparator
         run: java -cp 'target/classes:target/dependency/*' tmdb.app.VerifyComparison
 
       - name: Run and compare all 19 RDD and DataFrame pairs
-        run: java -Xmx2g -cp 'target/classes:target/dependency/*' tmdb.app.RunAllAnalyses
+        run: |
+          java -Xmx2g -Dspark.extraListeners=tmdb.ScaleMetrics \
+            "-Dtmdb.metrics=$RUNNER_TEMP/metrics.csv" \
+            -cp 'target/classes:target/test-classes:target/dependency/*' tmdb.app.RunAllAnalyses
+
+      - name: Check task and shuffle counters on the base sample
+        run: |
+          PYTHONPATH=scripts python3 -B - <<'PY'
+          import os
+          from pathlib import Path
+          from benchmark_scale import check_results, shuffle_bytes
+          check_results(Path("output/results"), 1)
+          print("Tasks, shuffle bytes read and written:", shuffle_bytes(Path(os.environ["RUNNER_TEMP"]) / "metrics.csv"))
+          PY
 
       - name: Independently check five sample results in both pipelines
         run: python3 scripts/verify_sample.py

@@ -11,6 +11,7 @@
 | 两组算子 | 课程工程中的 RDD 和 DataFrame 实现 | 19 对可公开的项目代码 |
 | 公共层及入口 | 从课程工程提取，适配独立构建和合成样本 | 公共层 1 个文件、入口和工具 5 个文件 |
 | 独立验证 | 整理期间加入的 Python 脚本 | 合成样本生成、独立检查、差异反例和边界测试 |
+| 本地规模实验 | 在公开样本基础上补充，AI 工具辅助编写和执行 | 复用 44 个主程序源码文件，另用一个测试监听器记录 Spark 汇总计数。只公开合成数据的测量摘要。 |
 | 输入与图示 | 本地生成的 112 条合成记录和基于这些记录的看板截图 | 不附真实数据、学校材料或历史输出 |
 | 第三方库 | Spark、Scala、ECharts 及其依赖 | 仅提供依赖声明，详见 [LICENSE.md](LICENSE.md) |
 
@@ -59,6 +60,9 @@
 | [`scripts/generate_sample.py`](scripts/generate_sample.py) | 合成数据生成器。 |
 | [`scripts/verify_sample.py`](scripts/verify_sample.py) | 独立验证两套输出中的 5 项不变量。 |
 | [`scripts/verify_edges.py`](scripts/verify_edges.py) | 临时夹具及注入差异，测试完成后清理临时结果。 |
+| [`scripts/benchmark_scale.py`](scripts/benchmark_scale.py) | 重复生成合成样本并分配唯一数字 ID，始终在临时目录运行完整流程。可选实验使用 [psutil](https://github.com/giampaolo/psutil) 读取子进程 RSS，依赖另行安装。 |
+| [`scripts/test_scale.py`](scripts/test_scale.py) | 验证原样本字节、扩展数据和指标异常时的处理。 |
+| [`ScaleMetrics.scala`](src/test/scala/tmdb/ScaleMetrics.scala) | 测试目录下的 Spark 监听器，汇总任务和 shuffle 读写量，不输出任务明细。 |
 | [`.github/workflows/verify-synthetic.yml`](.github/workflows/verify-synthetic.yml) | 为独立工程新增的合成数据验证流程，只读检出代码，在运行器中生成临时结果。 |
 | [`pom.xml`](pom.xml) | 独立 Scala 和 Spark 构建配置、项目许可声明。 |
 | [`package.json`](package.json) | 本地图表库版本和项目许可声明。private 仅防止向 npm 发布包。 |
