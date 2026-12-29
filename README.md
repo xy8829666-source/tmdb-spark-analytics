@@ -2,7 +2,17 @@
 
 A reproducible Scala and Apache Spark project that compares 19 RDD and DataFrame analyses on synthetic movie records. It checks differences by business key and renders an optional local ECharts dashboard.
 
-这份工程只带 112 条合成记录。它用两条计算路径回答相同的问题，检查多值字段、缺失值、筛选条件或排序差异是否改变了结果。电影、公司和数值为演示用途，不能据此判断真实市场。
+同一份电影数据，换一种 Spark 写法会得到相同的统计结果吗？这里用 Scala 分别实现 RDD 和 DataFrame 两条计算路径，按电影 ID、题材或年份逐项比对，定位去重、过滤和分母选择造成的偏差。
+
+**112 条合成记录 · 19/19 组对照通过 · 5/5 项 Python 独立检查通过**
+
+| 验证方式 | 合成样例的核对结果 |
+| --- | --- |
+| [逐项比较](src/main/scala/tmdb/app/CompareResults.scala) | 38 份输出组成 19 对，按约定精度比较，差异为 0。 |
+| [Python 独立检查](scripts/verify_sample.py) | 复核题材、片长、预算与营收、题材占比及年度覆盖。以 A11 为例，两种实现都保留了预算和营收均为正的 100 条记录。 |
+| [故意制造差异](scripts/verify_edges.py) | 在副本中将一个计数加 1，比较器只报告 A01 的一处差异并返回非零退出码。 |
+
+两条实现可能共享同一处口径错误，因此另用 Python 检查关键结果。**数据全部为合成样例**，仅用于验证计算流程，不能据此推断真实市场趋势。
 
 ![合成样例的题材分布](screenshots/genre-counts.png)
 
@@ -124,6 +134,14 @@ A13～A15 的预选集合直接写在对应算子中。A13 包含 Drama、Comedy
 
 本演示只附合成数据，不包含或授权历史电影数据，也不访问 TMDB API。**本项目与 TMDB 无隶属关系，未获 TMDB 认证或背书。** 真实输入可能使标题和标识进入本地输出，请勿把这些生成结果随工程公开。
 
-## 局限与计划
+## 性能与扩展性
 
-部分任务整文件读取并把结果收集到驱动端，适合教学量级。后续可增加分区输入、集群测试和更大规模的性能评估。
+当前默认使用本地两个线程和 4 个 SQL shuffle 分区，适合教学量级。以下是扩大数据量时的改造方案，尚未做集群压测。
+
+| 现有瓶颈 | 数据量扩大后的处理方式 |
+| --- | --- |
+| [读取层](src/main/scala/tmdb/common/Core.scala) 用 `wholeTextFiles` 将一个文件整体读入内存。单个大文件限制并行度，CSV 还包含带引号的换行。 | 先按完整记录切成大小适中的多个文件，校验多行字段，再写成 Parquet。按查询常用的年份范围分区，保留缺失年份，避免按电影 ID 建大量小分区。 |
+| [A11](src/main/scala/tmdb/rdd/RDD_A11_BudgetVsRevenue.scala) 会排序并 `collect` 明细。DataFrame 的 `rows` 也会收集到驱动端，比较器和看板再读取整份 JSON。 | 将两套明细分区落盘，分别检查重复键，再用业务键全外连接定位缺行和数值差异。驱动端只接收汇总、有限差异样本和看板预览。完整数据仍参与比对。 |
+| 题材展开会增加记录数，后续按键聚合和全局排序可能产生大量 shuffle。 | 先筛选、裁列并在电影内去重。RDD 用 `reduceByKey` 做局部聚合。只对确需排名的结果排序，按 Spark UI 中的分区大小、溢写和任务耗时调整分区数，检查热门题材的数据倾斜。 |
+
+改造后先重跑 19 组对照、独立检查和边界样例，再用不同规模的合成数据记录运行时间、峰值内存与 shuffle 读写量。
